@@ -1,21 +1,22 @@
 const request = require("supertest");
 const app = require("../../index");
+const agent = request.agent(app);
 
 // Category integration tests
 describe("Category integration tests", () => {
   it("should create a new category", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação da categoria
-    const categoryRes = await request(app).post("/category").send({
+    const categoryRes = await agent.post("/category").send({
       name: "Viagem",
       type: "expense",
       userId: loginRes.body.userWithoutPassword.id,
@@ -28,17 +29,17 @@ describe("Category integration tests", () => {
 
   it("should list all categories", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Listagem das categorias
-    const categoryRes = await request(app).get(
+    const categoryRes = await agent.get(
       `/category/${loginRes.body.userWithoutPassword.id}`
     );
 
@@ -48,24 +49,24 @@ describe("Category integration tests", () => {
 
   it("should delete a category", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação da categoria
-    const categoryRes = await request(app).post("/category").send({
+    const categoryRes = await agent.post("/category").send({
       name: "Viagem",
       type: "expense",
       userId: loginRes.body.userWithoutPassword.id,
     });
 
     // Atualização da categoria
-    const deleteRes = await request(app).delete(
+    const deleteRes = await agent.delete(
       `/category/${loginRes.body.userWithoutPassword.id}/${categoryRes.body.category.id}`
     );
 
@@ -74,24 +75,24 @@ describe("Category integration tests", () => {
 
   it("should delete a category", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação da categoria
-    const categoryRes = await request(app).post("/category").send({
+    const categoryRes = await agent.post("/category").send({
       name: "Viagem",
       type: "expense",
       userId: loginRes.body.userWithoutPassword.id,
     });
 
     // Deleção da categoria
-    const deleteRes = await request(app).delete(
+    const deleteRes = await agent.delete(
       `/category/${loginRes.body.userWithoutPassword.id}/${categoryRes.body.category.id}`
     );
 

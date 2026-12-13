@@ -4,7 +4,8 @@ const prisma = new PrismaClient();
 // Cria um orçamento
 exports.createBudget = async (req, res) => {
   const { monthYear, limitAmount } = req.body;
-  const { userId, categoryId } = req.params;
+  const { categoryId } = req.params;
+  const userId = req.user.id;
 
   // Verifica se algum campo está vazio
   const anythingEmpty = !monthYear || !limitAmount;
@@ -52,7 +53,7 @@ exports.createBudget = async (req, res) => {
 
 // Retorna todos os orçamentos de um usuário
 exports.getBudgets = async (req, res) => {
-  const { userId } = req.params;
+  const userId = req.user.id;
 
   if (
     !(await prisma.user.findUnique({
@@ -78,7 +79,8 @@ exports.getBudgets = async (req, res) => {
 
 // Deleta um orçamento
 exports.deleteBudget = async (req, res) => {
-  const { budgetId, userId } = req.params;
+  const { budgetId } = req.params;
+  const userId = req.user.id;
 
   // Verifica se o usuário existe
   if (

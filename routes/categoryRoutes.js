@@ -6,6 +6,9 @@ const {
   validateRequest,
 } = require("../middleware/validator.js");
 const categoryController = require("../controllers/categoryController.js");
+const { authenticateUser } = require("../middleware/auth.js");
+
+router.use(authenticateUser);
 
 // Rota: POST /category
 router.post(

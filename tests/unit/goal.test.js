@@ -3,8 +3,9 @@ const app = require("../../index");
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
 const prisma = new PrismaClient();
+const jwt = require("jsonwebtoken");
 
-let userId, goalId;
+let userId, goalId, authToken, invalidToken;
 
 // Goal Endpoints
 describe("Goal endpoints", () => {
@@ -21,6 +22,8 @@ describe("Goal endpoints", () => {
       },
     });
     userId = user.id;
+    authToken = jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: "15m" });
+    invalidToken = jwt.sign({ id: 99999, email: "invalido@ex.com" }, process.env.JWT_SECRET, { expiresIn: "15m" });
   });
 
   afterEach(async () => {
@@ -31,7 +34,7 @@ describe("Goal endpoints", () => {
 
   describe("POST /goal/:userId", () => {
     it("SUCESSO - cria objetivo", async () => {
-      const res = await request(app).post(`/goal/${userId}`).send({
+      const res = await request(app).post(`/goal/${userId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         targetDate: "2025-01-01T00:00:00.000Z",
@@ -42,19 +45,19 @@ describe("Goal endpoints", () => {
     });
 
     it("FALHA - campos vazios", async () => {
-      const res1 = await request(app).post(`/goal/${userId}`).send({
+      const res1 = await request(app).post(`/goal/${userId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "",
         targetAmount: 5000,
         targetDate: "2025-01-01T00:00:00.000Z",
       });
 
-      const res2 = await request(app).post(`/goal/${userId}`).send({
+      const res2 = await request(app).post(`/goal/${userId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: "",
         targetDate: "2025-01-01T00:00:00.000Z",
       });
 
-      const res3 = await request(app).post(`/goal/${userId}`).send({
+      const res3 = await request(app).post(`/goal/${userId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         targetDate: "",
@@ -66,7 +69,7 @@ describe("Goal endpoints", () => {
     });
 
     it("FALHA - usuário inválido", async () => {
-      const res = await request(app).post(`/goal/99999`).send({
+      const res = await request(app).post(`/goal/99999`).set("Cookie", `accessToken=${invalidToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         targetDate: "2025-01-01T00:00:00.000Z",
@@ -86,12 +89,12 @@ describe("Goal endpoints", () => {
           userId,
         },
       });
-      const res = await request(app).get(`/goal/${userId}`);
+      const res = await request(app).get(`/goal/${userId}`).set("Cookie", `accessToken=${authToken}`);
       expect(res.statusCode).toBe(200);
     });
 
     it("FALHA - usuário inválido", async () => {
-      const res = await request(app).get(`/goal/99999`);
+      const res = await request(app).get(`/goal/99999`).set("Cookie", `accessToken=${invalidToken}`);
       expect(res.statusCode).toBe(404);
     });
   });
@@ -100,14 +103,14 @@ describe("Goal endpoints", () => {
     const date = new Date();
 
     it("SUCESSO - atualiza objetivo", async () => {
-      const goal = await request(app).post(`/goal/${userId}`).send({
+      const goal = await request(app).post(`/goal/${userId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         targetDate: date,
       });
       goalId = goal.body.goal.id;
 
-      const res = await request(app).put(`/goal/${userId}/${goalId}`).send({
+      const res = await request(app).put(`/goal/${userId}/${goalId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         currentAmount: 500,
@@ -118,7 +121,7 @@ describe("Goal endpoints", () => {
     });
 
     it("FALHA - objetivo inválido", async () => {
-      const res = await request(app).put(`/goal/${userId}/99999`).send({
+      const res = await request(app).put(`/goal/${userId}/99999`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         targetDate: date,
@@ -128,7 +131,7 @@ describe("Goal endpoints", () => {
     });
 
     it("FALHA - usuário inválido", async () => {
-      const res = await request(app).put(`/goal/99999/${goalId}`).send({
+      const res = await request(app).put(`/goal/99999/${goalId}`).set("Cookie", `accessToken=${invalidToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         targetDate: date,
@@ -138,14 +141,14 @@ describe("Goal endpoints", () => {
     });
 
     it("SUCESSO - atualiza apenas o status do objetivo", async () => {
-      const goal = await request(app).post(`/goal/${userId}`).send({
+      const goal = await request(app).post(`/goal/${userId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         targetDate: date,
       });
       goalId = goal.body.goal.id;
 
-      const res = await request(app).put(`/goal/${userId}/${goalId}`).send({
+      const res = await request(app).put(`/goal/${userId}/${goalId}`).set("Cookie", `accessToken=${authToken}`).send({
         status: "completed",
       });
 
@@ -154,7 +157,7 @@ describe("Goal endpoints", () => {
     });
 
     it("FALHA - retorna 400 se nada foi alterado", async () => {
-      const goal = await request(app).post(`/goal/${userId}`).send({
+      const goal = await request(app).post(`/goal/${userId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         currentAmount: 0,
@@ -162,7 +165,7 @@ describe("Goal endpoints", () => {
       });
       goalId = goal.body.goal.id;
 
-      const res = await request(app).put(`/goal/${userId}/${goalId}`).send({
+      const res = await request(app).put(`/goal/${userId}/${goalId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         currentAmount: 0,
@@ -174,21 +177,21 @@ describe("Goal endpoints", () => {
     });
 
     it("FALHA - retorna 400 se amount for menor que currentAmount", async () => {
-      const goal = await request(app).post(`/goal/${userId}`).send({
+      const goal = await request(app).post(`/goal/${userId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         targetDate: date,
       });
       goalId = goal.body.goal.id;
 
-      await request(app).put(`/goal/${userId}/${goalId}`).send({
+      await request(app).put(`/goal/${userId}/${goalId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         currentAmount: 900,
         targetDate: date,
       });
 
-      const res = await request(app).put(`/goal/${userId}/${goalId}`).send({
+      const res = await request(app).put(`/goal/${userId}/${goalId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         currentAmount: 500,
@@ -199,7 +202,7 @@ describe("Goal endpoints", () => {
     });
 
     it("FALHA - retorna 400 se amount for NaN", async () => {
-      const goal = await request(app).post(`/goal/${userId}`).send({
+      const goal = await request(app).post(`/goal/${userId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         currentAmount: 1000,
@@ -207,7 +210,7 @@ describe("Goal endpoints", () => {
       });
       goalId = goal.body.goal.id;
 
-      const res = await request(app).put(`/goal/${userId}/${goalId}`).send({
+      const res = await request(app).put(`/goal/${userId}/${goalId}`).set("Cookie", `accessToken=${authToken}`).send({
         description: "Viagem",
         targetAmount: 5000,
         currentAmount: "not-a-number",
@@ -234,19 +237,19 @@ describe("Goal endpoints", () => {
       });
       goalId = goal.id;
 
-      const res = await request(app).delete(`/goal/${userId}/${goalId}/100`);
+      const res = await request(app).delete(`/goal/${userId}/${goalId}/100`).set("Cookie", `accessToken=${authToken}`);
 
       expect(res.statusCode).toBe(200);
       expect(res.body.message).toBe("Objetivo deletado com sucesso!");
     });
 
     it("FALHA - usuário inválido", async () => {
-      const res = await request(app).delete(`/goal/99999/${goalId}`);
+      const res = await request(app).delete(`/goal/99999/${goalId}`).set("Cookie", `accessToken=${invalidToken}`);
       expect(res.statusCode).toBe(404);
     });
 
     it("FALHA - objetivo inválido", async () => {
-      const res = await request(app).delete(`/goal/${userId}/99999`);
+      const res = await request(app).delete(`/goal/${userId}/99999`).set("Cookie", `accessToken=${authToken}`);
       expect(res.statusCode).toBe(404);
     });
 
@@ -265,7 +268,7 @@ describe("Goal endpoints", () => {
       });
       goalId = goal.id;
 
-      const res = await request(app).delete(`/goal/${userId}/${goalId}/50`);
+      const res = await request(app).delete(`/goal/${userId}/${goalId}/50`).set("Cookie", `accessToken=${authToken}`);
 
       expect(res.statusCode).toBe(200);
       expect(res.body.message).toBe("Objetivo deletado com sucesso!");

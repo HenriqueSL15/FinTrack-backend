@@ -1,21 +1,22 @@
 const request = require("supertest");
 const app = require("../../index");
+const agent = request.agent(app);
 
 // Goal integration tests
 describe("Goal integration tests", () => {
   it("should create a new goal", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação do objetivo
-    const goalRes = await request(app)
+    const goalRes = await agent
       .post(`/goal/${loginRes.body.userWithoutPassword.id}`)
       .send({
         description: "Viagem",
@@ -30,17 +31,17 @@ describe("Goal integration tests", () => {
 
   it("should list all goals", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Listagem dos objetivos
-    const goalRes = await request(app).get(
+    const goalRes = await agent.get(
       `/goal/${loginRes.body.userWithoutPassword.id}`
     );
 
@@ -50,17 +51,17 @@ describe("Goal integration tests", () => {
 
   it("should update a goal", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação do objetivo
-    const goalRes = await request(app)
+    const goalRes = await agent
       .post(`/goal/${loginRes.body.userWithoutPassword.id}`)
       .send({
         description: "Viagem",
@@ -70,7 +71,7 @@ describe("Goal integration tests", () => {
       });
 
     // Atualização do objetivo
-    const updateRes = await request(app)
+    const updateRes = await agent
       .put(
         `/goal/${loginRes.body.userWithoutPassword.id}/${goalRes.body.goal.id}`
       )
@@ -88,17 +89,17 @@ describe("Goal integration tests", () => {
 
   it("should not update a goal with invalid data", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação do objetivo
-    const goalRes = await request(app)
+    const goalRes = await agent
       .post(`/goal/${loginRes.body.userWithoutPassword.id}`)
       .send({
         description: "Viagem",
@@ -108,7 +109,7 @@ describe("Goal integration tests", () => {
       });
 
     // Atualização do objetivo com valor inválido
-    const updateRes = await request(app)
+    const updateRes = await agent
       .put(
         `/goal/${loginRes.body.userWithoutPassword.id}/${goalRes.body.goal.id}`
       )
@@ -124,17 +125,17 @@ describe("Goal integration tests", () => {
 
   it("should update only the status of a goal", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação do objetivo
-    const goalRes = await request(app)
+    const goalRes = await agent
       .post(`/goal/${loginRes.body.userWithoutPassword.id}`)
       .send({
         description: "Viagem",
@@ -143,7 +144,7 @@ describe("Goal integration tests", () => {
       });
 
     // Atualização apenas do status
-    const updateRes = await request(app)
+    const updateRes = await agent
       .put(
         `/goal/${loginRes.body.userWithoutPassword.id}/${goalRes.body.goal.id}`
       )
@@ -157,17 +158,17 @@ describe("Goal integration tests", () => {
 
   it("should return 400 if no changes are made during update", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação do objetivo
-    const goalRes = await request(app)
+    const goalRes = await agent
       .post(`/goal/${loginRes.body.userWithoutPassword.id}`)
       .send({
         description: "Viagem",
@@ -177,7 +178,7 @@ describe("Goal integration tests", () => {
       });
 
     // Atualização sem alterações
-    const updateRes = await request(app)
+    const updateRes = await agent
       .put(
         `/goal/${loginRes.body.userWithoutPassword.id}/${goalRes.body.goal.id}`
       )
@@ -197,17 +198,17 @@ describe("Goal integration tests", () => {
     date.setTime(date.getTime() + 1000 * 60 * 60 * 24);
 
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação do objetivo
-    const goalRes = await request(app)
+    const goalRes = await agent
       .post(`/goal/${loginRes.body.userWithoutPassword.id}`)
       .send({
         description: "Viagem",
@@ -216,7 +217,7 @@ describe("Goal integration tests", () => {
       });
 
     // Atualização com amount menor que currentAmount
-    const updateRes1 = await request(app)
+    const updateRes1 = await agent
       .put(
         `/goal/${loginRes.body.userWithoutPassword.id}/${goalRes.body.goal.id}`
       )
@@ -227,7 +228,7 @@ describe("Goal integration tests", () => {
         targetDate: date,
       });
 
-    const updateRes2 = await request(app)
+    const updateRes2 = await agent
       .put(
         `/goal/${loginRes.body.userWithoutPassword.id}/${goalRes.body.goal.id}`
       )
@@ -246,17 +247,17 @@ describe("Goal integration tests", () => {
     date.setTime(date.getTime() + 1000 * 60 * 60 * 24);
 
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação do objetivo
-    const goalRes = await request(app)
+    const goalRes = await agent
       .post(`/goal/${loginRes.body.userWithoutPassword.id}`)
       .send({
         description: "Viagem",
@@ -265,7 +266,7 @@ describe("Goal integration tests", () => {
       });
 
     // Atualização com amount NaN
-    const updateRes = await request(app)
+    const updateRes = await agent
       .put(
         `/goal/${loginRes.body.userWithoutPassword.id}/${goalRes.body.goal.id}`
       )
@@ -284,17 +285,17 @@ describe("Goal integration tests", () => {
     date.setTime(date.getTime() + 1000 * 60 * 60 * 24);
 
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação do objetivo
-    const goalRes = await request(app)
+    const goalRes = await agent
       .post(`/goal/${loginRes.body.userWithoutPassword.id}`)
       .send({
         description: "Viagem",
@@ -303,7 +304,7 @@ describe("Goal integration tests", () => {
       });
 
     // Deleção do objetivo
-    const deleteRes = await request(app).delete(
+    const deleteRes = await agent.delete(
       `/goal/${loginRes.body.userWithoutPassword.id}/${goalRes.body.goal.id}/100`
     );
 
@@ -316,17 +317,17 @@ describe("Goal integration tests", () => {
     date.setTime(date.getTime() + 1000 * 60 * 60 * 24);
 
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Deleção do objetivo com percentage diferente de 100
-    const goalRes = await request(app)
+    const goalRes = await agent
       .post(`/goal/${loginRes.body.userWithoutPassword.id}`)
       .send({
         description: "Viagem",
@@ -334,7 +335,7 @@ describe("Goal integration tests", () => {
         targetDate: date,
       });
 
-    const deleteRes = await request(app).delete(
+    const deleteRes = await agent.delete(
       `/goal/${loginRes.body.userWithoutPassword.id}/${goalRes.body.goal.id}/50`
     );
 

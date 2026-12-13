@@ -1,28 +1,30 @@
 const request = require("supertest");
 const app = require("../../index");
+const agent = request.agent(app);
+
 
 // Budget integration tests
 describe("Budget integration tests", () => {
   it("should create a new budget", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação da categoria
-    const categoryRes = await request(app).post("/category").send({
+    const categoryRes = await agent.post("/category").send({
       name: "Viagem",
       type: "expense",
       userId: loginRes.body.userWithoutPassword.id,
     });
 
     // Criação do orçamento
-    const budgetRes = await request(app)
+    const budgetRes = await agent
       .post(
         `/budget/${loginRes.body.userWithoutPassword.id}/${categoryRes.body.category.id}`
       )
@@ -35,24 +37,24 @@ describe("Budget integration tests", () => {
 
   it("should not create a budget with invalid data", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação da categoria
-    const categoryRes = await request(app).post("/category").send({
+    const categoryRes = await agent.post("/category").send({
       name: "Viagem",
       type: "expense",
       userId: loginRes.body.userWithoutPassword.id,
     });
 
     // Criação do orçamento com limite inválido
-    const budgetRes = await request(app)
+    const budgetRes = await agent
       .post(
         `/budget/${loginRes.body.userWithoutPassword.id}/${categoryRes.body.category.id}`
       )
@@ -66,17 +68,17 @@ describe("Budget integration tests", () => {
 
   it("should list all budgets", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Listagem dos orçamentos
-    const budgetRes = await request(app).get(
+    const budgetRes = await agent.get(
       `/budget/${loginRes.body.userWithoutPassword.id}`
     );
 
@@ -86,31 +88,31 @@ describe("Budget integration tests", () => {
 
   it("should delete a budget", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Criação da categoria
-    const categoryRes = await request(app).post("/category").send({
+    const categoryRes = await agent.post("/category").send({
       name: "Viagem",
       type: "expense",
       userId: loginRes.body.userWithoutPassword.id,
     });
 
     // Criação do orçamento
-    const budgetRes = await request(app)
+    const budgetRes = await agent
       .post(
         `/budget/${loginRes.body.userWithoutPassword.id}/${categoryRes.body.category.id}`
       )
       .send({ monthYear: "2025-01-01T00:00:00.000Z", limitAmount: 1000 });
 
     // Deleção do orçamento
-    const deleteRes = await request(app).delete(
+    const deleteRes = await agent.delete(
       `/budget/${loginRes.body.userWithoutPassword.id}/${budgetRes.body.budget.id}`
     );
 

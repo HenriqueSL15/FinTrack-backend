@@ -3,7 +3,8 @@ const prisma = new PrismaClient();
 
 // Cria uma nova categoria
 exports.createCategory = async (req, res) => {
-  const { name, type, userId } = req.body;
+  const { name, type } = req.body;
+  const userId = req.user.id;
 
   const possibleTypes = ["income", "expense"];
 
@@ -58,7 +59,8 @@ exports.createCategory = async (req, res) => {
 
 // Deleta uma categoria
 exports.deleteCategory = async (req, res) => {
-  const { categoryId, userId } = req.params;
+  const { categoryId } = req.params;
+  const userId = req.user.id;
 
   // Verifica se usuário existe
   const user = await prisma.user.findUnique({
@@ -100,7 +102,7 @@ exports.deleteCategory = async (req, res) => {
 
 // Retorna todas as categorias
 exports.getCategories = async (req, res) => {
-  const { userId } = req.params;
+  const userId = req.user.id;
 
   if (!userId)
     return res.status(400).json({ message: "Preencha todos os campos" });

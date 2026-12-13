@@ -4,7 +4,8 @@ const prisma = new PrismaClient();
 // Cria nova transação
 exports.createTransaction = async (req, res) => {
   const { description, amount, type, date, goalId } = req.body;
-  const { userId, categoryId } = req.params;
+  const { categoryId } = req.params;
+  const userId = req.user.id;
 
   // Verifica se algum campo está vazio
   const isEmpty = !description || !amount || !type;
@@ -76,7 +77,8 @@ exports.createTransaction = async (req, res) => {
 
 // Delete uma transação
 exports.deleteOneTransaction = async (req, res) => {
-  const { transactionId, userId } = req.params;
+  const { transactionId } = req.params;
+  const userId = req.user.id;
 
   // Verifica se o usuáio existe
   const user = await prisma.user.findUnique({
@@ -117,7 +119,7 @@ exports.deleteOneTransaction = async (req, res) => {
 
 // Retorna todas as transações de um usuário
 exports.getTransactions = async (req, res) => {
-  const { userId } = req.params;
+  const userId = req.user.id;
 
   // Verifica se o usuário existe
   if (

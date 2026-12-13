@@ -1,16 +1,17 @@
 const request = require("supertest");
 const app = require("../../index");
+const agent = request.agent(app);
 
 // User integration tests
 describe("User integration tests", () => {
   it("should create a new user and login successfully", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
@@ -20,12 +21,12 @@ describe("User integration tests", () => {
 
   it("should not login with invalid credentials", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Tenta logar com credenciais inválidas
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "654321" });
 
@@ -34,12 +35,12 @@ describe("User integration tests", () => {
 
   it("should not create a user with an existing email", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Tenta criar outro usuário com o mesmo email
-    const registerRes = await request(app)
+    const registerRes = await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
@@ -48,17 +49,17 @@ describe("User integration tests", () => {
 
   it("should update user information", async () => {
     // Criação do usuário
-    await request(app)
+    await agent
       .post("/users/register")
       .send({ name: "Test", email: "test@ex.com", password: "123456" });
 
     // Login na conta recém criada
-    const loginRes = await request(app)
+    const loginRes = await agent
       .post("/users/login")
       .send({ email: "test@ex.com", password: "123456" });
 
     // Atualiza as informações do usuário
-    const updateRes = await request(app)
+    const updateRes = await agent
       .put(`/users/${loginRes.body.userWithoutPassword.id}`)
       .send({
         theme: "light",

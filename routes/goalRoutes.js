@@ -6,6 +6,9 @@ const {
   validateRequest,
 } = require("../middleware/validator.js");
 const goalController = require("../controllers/goalController.js");
+const { authenticateUser } = require("../middleware/auth.js");
+
+router.use(authenticateUser);
 
 // Rota: POST /goal/:userId
 router.post(

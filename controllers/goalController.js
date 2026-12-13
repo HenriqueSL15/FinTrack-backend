@@ -4,7 +4,7 @@ const prisma = new PrismaClient();
 // Cria um novo objetivo
 exports.createGoal = async (req, res) => {
   const { description, targetAmount, targetDate } = req.body;
-  const { userId } = req.params;
+  const userId = req.user.id;
 
   // Verifica se algum campo está vazio
   const isAnythingEmpty = !description || !targetAmount || !targetDate;
@@ -42,7 +42,7 @@ exports.createGoal = async (req, res) => {
 
 // Retorna todos os objetivos de um usuário
 exports.getGoals = async (req, res) => {
-  const { userId } = req.params;
+  const userId = req.user.id;
 
   const user = await prisma.user.findUnique({
     where: {
@@ -65,7 +65,8 @@ exports.getGoals = async (req, res) => {
 
 // Atualiza um objetivo de um usuário
 exports.updateGoal = async (req, res) => {
-  const { goalId, userId } = req.params;
+  const { goalId } = req.params;
+  const userId = req.user.id;
   const { description, targetAmount, currentAmount, targetDate, status } =
     req.body;
 
@@ -192,7 +193,8 @@ exports.updateGoal = async (req, res) => {
 
 // Deleta o objetivo de um usuário
 exports.deleteGoal = async (req, res) => {
-  const { goalId, userId, percentage } = req.params;
+  const { goalId, percentage } = req.params;
+  const userId = req.user.id;
 
   // Verifica se o usuário existe
   if (

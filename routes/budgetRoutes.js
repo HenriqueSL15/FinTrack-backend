@@ -6,6 +6,9 @@ const {
   validateRequest,
 } = require("../middleware/validator.js");
 const budgetController = require("../controllers/budgetController.js");
+const { authenticateUser } = require("../middleware/auth.js");
+
+router.use(authenticateUser);
 
 // Rota: POST /budget/:userId/:categoryId
 router.post(

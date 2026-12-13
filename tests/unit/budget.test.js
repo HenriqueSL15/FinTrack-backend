@@ -3,8 +3,9 @@ const app = require("../../index");
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
 const prisma = new PrismaClient();
+const jwt = require("jsonwebtoken");
 
-let userId, categoryId, budgetId;
+let userId, categoryId, budgetId, authToken, invalidToken;
 
 // Budget Endpoints
 describe("Budget endpoints", () => {
@@ -13,6 +14,7 @@ describe("Budget endpoints", () => {
     await prisma.category.deleteMany();
     await prisma.user.deleteMany();
 
+    
     const user = await prisma.user.create({
       data: {
         name: "Budget",
@@ -25,6 +27,8 @@ describe("Budget endpoints", () => {
       data: { name: "Alimentação", type: "expense", userId },
     });
     categoryId = category.id;
+    authToken = jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: "15m" });
+    invalidToken = jwt.sign({ id: 99999, email: "invalido@ex.com" }, process.env.JWT_SECRET, { expiresIn: "15m" });
   });
 
   afterEach(async () => {
@@ -36,7 +40,7 @@ describe("Budget endpoints", () => {
   describe("POST /budget/:userId/:categoryId", () => {
     it("SUCESSO - cria orçamento", async () => {
       const res = await request(app)
-        .post(`/budget/${userId}/${categoryId}`)
+        .post(`/budget/${userId}/${categoryId}`).set("Cookie", `accessToken=${authToken}`)
         .send({ monthYear: "2024-06-01T00:00:00.000Z", limitAmount: 1000 });
       expect(res.statusCode).toBe(201);
       expect(res.body.budget).toBeDefined();
@@ -45,11 +49,11 @@ describe("Budget endpoints", () => {
 
     it("FALHA - campos vazios", async () => {
       const res1 = await request(app)
-        .post(`/budget/${userId}/${categoryId}`)
+        .post(`/budget/${userId}/${categoryId}`).set("Cookie", `accessToken=${authToken}`)
         .send({ monthYear: "", limitAmount: 1000 });
 
       const res2 = await request(app)
-        .post(`/budget/${userId}/${categoryId}`)
+        .post(`/budget/${userId}/${categoryId}`).set("Cookie", `accessToken=${authToken}`)
         .send({ monthYear: "2024-06-01T00:00:00.000Z", limitAmount: "" });
 
       expect(res1.statusCode).toBe(400);
@@ -58,7 +62,7 @@ describe("Budget endpoints", () => {
 
     it("FALHA - usuário inválido", async () => {
       const res = await request(app)
-        .post(`/budget/99999/${categoryId}`)
+        .post(`/budget/99999/${categoryId}`).set("Cookie", `accessToken=${invalidToken}`)
         .send({ monthYear: "2024-06-01T00:00:00.000Z", limitAmount: 1000 });
 
       expect(res.statusCode).toBe(404);
@@ -66,7 +70,7 @@ describe("Budget endpoints", () => {
 
     it("FALHA - categoria inválida", async () => {
       const res = await request(app)
-        .post(`/budget/${userId}/99999`)
+        .post(`/budget/${userId}/99999`).set("Cookie", `accessToken=${authToken}`)
         .send({ monthYear: "2024-06-01T00:00:00.000Z", limitAmount: 1000 });
 
       expect(res.statusCode).toBe(404);
@@ -83,17 +87,17 @@ describe("Budget endpoints", () => {
           categoryId,
         },
       });
-      const res = await request(app).get(`/budget/${userId}`);
+      const res = await request(app).get(`/budget/${userId}`).set("Cookie", `accessToken=${authToken}`);
       expect(res.statusCode).toBe(200);
     });
 
     it("FALHA - usuário inválido", async () => {
-      const res = await request(app).get(`/budget/99999`);
+      const res = await request(app).get(`/budget/99999`).set("Cookie", `accessToken=${invalidToken}`);
       expect(res.statusCode).toBe(404);
     });
 
     it("FALHA - usuário não existe", async () => {
-      const res = await request(app).get(`/budget/0`);
+      const res = await request(app).get(`/budget/0`).set("Cookie", `accessToken=${invalidToken}`);
       expect(res.statusCode).toBe(404);
     });
   });
@@ -111,18 +115,18 @@ describe("Budget endpoints", () => {
       });
       budgetId = budget.id;
 
-      const res = await request(app).delete(`/budget/${userId}/${budgetId}`);
+      const res = await request(app).delete(`/budget/${userId}/${budgetId}`).set("Cookie", `accessToken=${authToken}`);
       expect(res.statusCode).toBe(200);
       expect(res.body.message).toBe("Orçamento deletado com sucesso!");
     });
 
     it("FALHA - usuário inválido", async () => {
-      const res = await request(app).delete(`/budget/99999/${budgetId}`);
+      const res = await request(app).delete(`/budget/99999/${budgetId}`).set("Cookie", `accessToken=${invalidToken}`);
       expect(res.statusCode).toBe(404);
     });
 
     it("FALHA - orçamento inválido", async () => {
-      const res = await request(app).delete(`/budget/${userId}/99999`);
+      const res = await request(app).delete(`/budget/${userId}/99999`).set("Cookie", `accessToken=${authToken}`);
       expect(res.statusCode).toBe(404);
     });
   });

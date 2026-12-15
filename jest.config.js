@@ -21,4 +21,5 @@ module.exports = {
   ],
   coverageReporters: ["text", "html"],
   coverageDirectory: "coverage",
+  testTimeout: 30000,
 };

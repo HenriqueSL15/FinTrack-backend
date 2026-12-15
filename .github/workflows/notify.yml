@@ -1,0 +1,32 @@
+name: Notify Github Actions
+
+on:
+  workflow_run:
+    workflows: ["Backend Tests"]
+    types: [completed]
+
+jobs:
+  send-discord-notification:
+    runs-on: ubuntu-latest
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      WF_NAME: ${{ github.event.workflow_run.name }}
+      WF_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+      BRANCH_NAME: ${{ github.event.workflow_run.head_branch }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      REPO_NAME: ${{ github.repository }}
+
+    steps:
+      - name: Send Discord notification
+        run: |
+          if [ "$WF_CONCLUSION" = "success" ]; then
+            STATUS_TEXT="✅ Workflow concluído com sucesso!"
+          elif [ "$WF_CONCLUSION" = "failure" ]; then
+            STATUS_TEXT="❌ Workflow falhou!"
+          else
+            STATUS_TEXT="⚠️ Workflow finalizado com status: $WF_CONCLUSION"
+          fi
+
+          PAYLOAD=$(printf '{"content": "%s\\n**Workflow:** %s\\n**Repo:** %s (`%s`)\\n**Logs:** %s"}' "$STATUS_TEXT" "$WF_NAME" "$REPO_NAME" "$BRANCH_NAME" "$RUN_URL")
+
+          curl -s -f -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK_URL" > /dev/null

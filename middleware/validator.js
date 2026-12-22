@@ -107,6 +107,24 @@ const budgetValidator = {
   get: [param("userId").isInt().withMessage("ID de usuário inválido")],
 };
 
+// Validadores para parcelamentos
+const installmentValidator = {
+  create: [
+    param("userId").isInt().withMessage("ID de usuário inválido"),
+    param("categoryId").isInt().withMessage("ID de categoria inválido"),
+    body("description").notEmpty().withMessage("Descrição é obrigatória"),
+    body("amount").isFloat().withMessage("Valor inválido"),
+    body("type").isString().withMessage("Tipo inválido"),
+    body("date")
+      .custom((value) => {
+        return !isNaN(Date.parse(value));
+      })
+      .withMessage("Data inválida"),
+    body("installments").isInt().withMessage("Valor de parcelas inválido!"),
+    body("installmentRate").isFloat().withMessage("Valor da taxa inválido!")
+  ]
+}
+
 module.exports = {
   validateRequest,
   userValidator,
@@ -114,4 +132,5 @@ module.exports = {
   goalValidator,
   categoryValidator,
   budgetValidator,
+  installmentValidator
 };

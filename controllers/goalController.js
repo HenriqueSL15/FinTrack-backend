@@ -67,7 +67,7 @@ exports.getGoals = async (req, res) => {
 exports.updateGoal = async (req, res) => {
   const { goalId } = req.params;
   const userId = req.user.id;
-  const { description, targetAmount, currentAmount, targetDate, status } =
+  const { description, targetAmount, currentAmount, targetDate, status, balance } =
     req.body;
 
   let updatedAmount = currentAmount;
@@ -144,6 +144,12 @@ exports.updateGoal = async (req, res) => {
 
   if (typeof amount !== "number" || isNaN(amount)) {
     return res.status(400).json({ message: "Valor de amount inválido" });
+  }
+
+  if(balance !== undefined && amount > balance){
+    return res.status(400).json({
+      message: "Saldo insuficiente para reservar esse valor",
+    });
   }
 
   // Preenche os campos que não foram preenchidos para só atualizar o que foi alterado

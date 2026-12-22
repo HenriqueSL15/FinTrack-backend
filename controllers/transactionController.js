@@ -75,6 +75,106 @@ exports.createTransaction = async (req, res) => {
   }
 };
 
+// Cria tarnsações de parcelamento
+exports.createInstallment = async(req,res) => {
+  const {description, amount, type, installments, date, installmentRate = 0} = req.body;
+  const {categoryId} = req.params;
+  const userId = req.user.id;
+
+  // Verifica se algum campo está vazio
+  const isEmpty = !description || !amount || !type;
+
+  // Se estiver vazio, retorna erro
+  if (isEmpty) {
+    return res.status(400).json({ message: "Preencha todos os campos" });
+  }
+
+  const possibleTypes = ["income", "expense"];
+
+  // Verifica se o type é válido
+  if (!possibleTypes.includes(type.toLowerCase())) {
+    return res.status(400).json({ message: "Tipo inválido" });
+  }
+
+  try {
+    // Verifica se o usuário existe
+    if (
+      !(await prisma.user.findUnique({
+        where: {
+          id: Number(userId),
+        },
+      }))
+    ) {
+      return res.status(404).json({ message: "Usuário não encontrado" });
+    }
+
+    // Verifica se a categoria existe
+    if (
+      !(await prisma.category.findUnique({
+        where: {
+          id: Number(categoryId),
+        },
+      }))
+    ) {
+      return res.status(404).json({ message: "Categoria não encontrada" });
+    }
+    const originalDate = new Date(date)
+
+    // Plano de parcelamento
+    const plan = await prisma.installmentPlan.create({
+      data:{
+        description,
+        principalAmount: Number(amount),
+        interestRate: Number(installmentRate),
+        installmentCount: Number(installments),
+        startDate: originalDate,
+        userId: Number(userId),
+        categoryId: Number(categoryId),
+      }
+    })
+
+    const transactions = []
+
+    for(let i = 0;i < installments; i++) {
+      const newDate = new Date(originalDate)
+      newDate.setMonth(newDate.getMonth() + i)
+
+      const n = Number(installments);
+      const r = Number(installmentRate);
+
+      let installmentAmount = 0;
+      if(installmentRate) installmentAmount = amount * ((r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
+      else installmentAmount = (amount / Number(installments));
+
+      // Cria a transação
+      const transaction = await prisma.transaction.create({
+        data: {
+          description: `${description} (${i + 1}/${installments})`,
+          amount: installmentAmount,
+          type: type.toLowerCase(),
+          userId: Number(userId),
+          categoryId: Number(categoryId),
+          date: newDate,
+          installmentPlanId: plan.id,
+          installmentPlanNumber: i + 1
+        },
+      });
+
+      transactions.push(transaction)
+    }
+
+    res
+      .status(201)
+      .json({ message: "Empréstimo/Parcelamento criado com sucesso!", plan, transactions });
+  } catch (err) {
+    console.error("Erro ao criar transação:", err);
+    return res.status(500).json({
+      message: "Erro ao criar transação",
+      error: err.message,
+    });
+  }
+}
+
 // Delete uma transação
 exports.deleteOneTransaction = async (req, res) => {
   const { transactionId } = req.params;

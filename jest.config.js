@@ -9,6 +9,8 @@ module.exports = {
     "**/*.{js,jsx,ts,tsx}",
     "!index.js",
     "!middleware/**",
+    "!jest.config.js",
+    "!middleware/**",
     // "!routes/**",
     "!prisma/**",
     "!generated/**",

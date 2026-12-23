@@ -9,6 +9,7 @@ beforeEach(async () => {
     throw new Error("NUNCA rode testes em banco de produção/desenvolvimento!");
   }
   await prisma.transaction.deleteMany();
+  await prisma.installmentPlan.deleteMany();
   await prisma.budget.deleteMany();
   await prisma.goal.deleteMany();
   await prisma.category.deleteMany();

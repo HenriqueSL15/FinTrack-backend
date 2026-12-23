@@ -194,4 +194,42 @@ describe("User endpoints", () => {
       expect(res.statusCode).toBe(401);
     });
   });
+
+  describe("GET /users", () => {
+    it("SUCESSO - lista todos os usuários", async () => {
+      const res = await request(app).get("/users");
+
+      expect(res.statusCode).toBe(200);
+      expect(Array.isArray(res.body.users)).toBe(true);
+      expect(res.body.users.length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  describe("GET /users/me", () => {
+    it("SUCESSO - retorna o usuário autenticado", async () => {
+      const res = await request(app)
+        .get("/users/me")
+        .set("Cookie", `accessToken=${authToken}`);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body.user).toBeDefined();
+      expect(res.body.user.id).toBe(userId);
+      expect(res.body.user.passwordHash).toBeUndefined();
+    });
+
+    it("FALHA - sem token de autenticação", async () => {
+      const res = await request(app).get("/users/me");
+
+      expect(res.statusCode).toBe(401);
+    });
+  });
+
+  describe("POST /users/logout", () => {
+    it("SUCESSO - desloga o usuário e limpa os cookies", async () => {
+      const res = await request(app).post("/users/logout");
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body.message).toBe("Logout realizado com sucesso!");
+    });
+  });
 });

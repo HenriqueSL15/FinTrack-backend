@@ -274,4 +274,83 @@ describe("Goal endpoints", () => {
       expect(res.body.message).toBe("Objetivo deletado com sucesso!");
     });
   });
+
+  it("FALHA - retorna 400 se saldo for insuficiente", async () => {
+    const date = new Date()
+    const goal = await request(app)
+      .post(`/goal/${userId}`)
+      .set("Cookie", `accessToken=${authToken}`)
+      .send({
+        description: "Viagem",
+        targetAmount: 5000,
+        targetDate: date,
+      });
+    goalId = goal.body.goal.id;
+
+    const res = await request(app)
+      .put(`/goal/${userId}/${goalId}`)
+      .set("Cookie", `accessToken=${authToken}`)
+      .send({
+        description: "Viagem",
+        targetAmount: 5000,
+        currentAmount: 1000,
+        targetDate: date,
+        balance: 500,
+      });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe("Saldo insuficiente para reservar esse valor");
+  });
+
+  it("FALHA - retorna 400 se currentAmount não for enviado (amount NaN)", async () => {
+    const date = new Date()
+    const goal = await request(app)
+      .post(`/goal/${userId}`)
+      .set("Cookie", `accessToken=${authToken}`)
+      .send({
+        description: "Viagem",
+        targetAmount: 5000,
+        targetDate: date,
+      });
+    goalId = goal.body.goal.id;
+
+    const res = await request(app)
+      .put(`/goal/${userId}/${goalId}`)
+      .set("Cookie", `accessToken=${authToken}`)
+      .send({
+        description: "Viagem Atualizada",
+        targetAmount: 5000,
+        targetDate: date,
+      });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.message).toBe("Valor de amount inválido");
+  });
+
+  it("SUCESSO - limita currentAmount ao targetAmount se ultrapassar a meta", async () => {
+    const date = new Date()
+    const goal = await request(app)
+      .post(`/goal/${userId}`)
+      .set("Cookie", `accessToken=${authToken}`)
+      .send({
+        description: "Viagem",
+        targetAmount: 5000,
+        targetDate: date,
+      });
+    goalId = goal.body.goal.id;
+
+    const res = await request(app)
+      .put(`/goal/${userId}/${goalId}`)
+      .set("Cookie", `accessToken=${authToken}`)
+      .send({
+        description: "Viagem",
+        targetAmount: 5000,
+        currentAmount: 9999,
+        targetDate: date,
+        balance: 10000,
+      });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.goal.currentAmount).toBe(5000);
+  });
 });
